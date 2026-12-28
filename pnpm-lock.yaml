@@ -16,8 +16,8 @@ importers:
         specifier: ^6.0.0
         version: 6.0.0
       '@fontsource/spectral':
-        specifier: ^5.3.1
-        version: 5.3.1
+        specifier: ^6.0.0
+        version: 6.0.0
       vue:
         specifier: ^3.5.48
         version: 3.5.48
@@ -291,8 +291,8 @@ packages:
   '@fontsource/ibm-plex-sans@6.0.0':
     resolution: {integrity: sha512-L8r1xxGj/CtzvHP8wpyJlubDdzG34PE1cK9gjxedSpHmm1GEqUduYEDMSNCjClqUNqIq3sZil40djT9ZItIB3w==}
 
-  '@fontsource/spectral@5.3.1':
-    resolution: {integrity: sha512-WPB3I9NPvcM3JtgF7n06qC5G1xjC7DzeWHjVNSiTLZcgiO40ukGPupVPAerTYYTEM6/lPpKSD+8ate4TKsJHNw==}
+  '@fontsource/spectral@6.0.0':
+    resolution: {integrity: sha512-M71qDQRvf5PH+Yr0fcU3hQh7yANUCSt3cERmDZac8sltNPgMSaGH0VXbbY8vIcPnQ6Jvab3zdtmo0SJf4OLHkQ==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -1578,7 +1578,7 @@ snapshots:
 
   '@fontsource/ibm-plex-sans@6.0.0': {}
 
-  '@fontsource/spectral@5.3.1': {}
+  '@fontsource/spectral@6.0.0': {}
 
   '@humanfs/core@0.19.2':
     dependencies:
