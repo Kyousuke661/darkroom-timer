@@ -7,7 +7,7 @@
         "lint": "eslint -c eslintrc.mjs . --fix --ignore-pattern 'dist/*'"
     },
     "dependencies": {
-        "@fontsource/ibm-plex-sans": "^5.3.1",
+        "@fontsource/ibm-plex-sans": "^6.0.0",
         "@fontsource/spectral": "^5.3.1",
         "vue": "^3.5.48"
     },
