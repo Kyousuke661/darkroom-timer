@@ -15,10 +15,12 @@ const dark = ref(false)          // darkroom (dark) vs. light theme
 const view = ref('setup')        // 'setup' | 'running'
 const modalOpen = ref(false)     // save-recipe modal visibility
 
-// ---- Process times (minutes, except `invert` which is seconds). Kept as
-// strings because they are bound directly to text inputs. ----
+// ---- Stage times in minutes, inversion interval and duration in seconds.
+// Kept as strings because they are bound directly to text inputs. ----
+const defaultInvertFor = '5'
 const develop = ref('10')
 const invert = ref('60')
+const invertFor = ref(defaultInvertFor)
 const stop = ref('1')
 const fix = ref('5')
 const wash = ref('10')
@@ -46,11 +48,20 @@ function fmt(s) { s = Math.max(0, Math.round(s)); return pad(Math.floor(s / 60))
 /** Converts a minutes string/number (decimals allowed) to whole seconds. */
 function mins(v) { return Math.max(0, Math.round((parseFloat(v) || 0) * 60)) }
 
+const invertInterval = computed(() => parseInt(invert.value) || 0)
+
+// The reminder can fill a whole interval, but cannot run into the next one.
+const invertDuration = computed(() => {
+  const seconds = Math.max(1, parseInt(invertFor.value || defaultInvertFor) || 1)
+  return invertInterval.value > 0 ? Math.min(seconds, invertInterval.value) : seconds
+})
+
 // Snaps the inversion interval to the nearest 30-second multiple (minimum 30s).
 // Zero is allowed and means "no agitation reminders".
 function onInvertBlur() {
-  const n = parseInt(invert.value) || 0
+  const n = invertInterval.value
   invert.value = n === 0 ? '0' : String(Math.max(30, Math.round(n / 30) * 30))
+  invertFor.value = String(invertDuration.value)
 }
 
 let timerInterval = null
@@ -106,6 +117,7 @@ function start() {
 function resetForm() {
   develop.value = ''
   invert.value = ''
+  invertFor.value = ''
   stop.value = ''
   fix.value = ''
   wash.value = ''
@@ -143,7 +155,10 @@ function saveRecipe() {
     name,
     temp: recipeTemp.value,
     developer: recipeDev.value,
-    times: { develop: develop.value, invert: invert.value, stop: stop.value, fix: fix.value, wash: wash.value },
+    times: {
+      develop: develop.value, invert: invert.value, invertFor: invertFor.value,
+      stop: stop.value, fix: fix.value, wash: wash.value,
+    },
   }
   const next = [...saved.value, rec]
   try { localStorage.setItem('darkroom-timer-recipes', JSON.stringify(next)) } catch { /* storage unavailable */ }
@@ -159,6 +174,7 @@ function loadRecipe(r) {
   const t = r.times || {}
   develop.value = t.develop ?? ''
   invert.value  = t.invert  ?? ''
+  invertFor.value = t.invertFor ?? defaultInvertFor
   stop.value    = t.stop    ?? ''
   fix.value     = t.fix     ?? ''
   wash.value    = t.wash    ?? ''
@@ -171,7 +187,7 @@ const totalPreviewMin = computed(() =>
 
 /** Human-friendly rendering of the inversion interval ("off", "45 sec", "1m 30s"). */
 const invertDisplay = computed(() => {
-  const s = parseInt(invert.value) || 0
+  const s = invertInterval.value
   if (s === 0) return 'off'
   const m = Math.floor(s / 60)
   const rem = s % 60
@@ -181,15 +197,14 @@ const invertDisplay = computed(() => {
 
 const curStage = computed(() => stages.value[idx.value])
 
-// "active" is true for the first 5 seconds of each inversion interval,
-// giving a brief tactile window to act before the countdown resumes.
+// Each inversion starts on the interval boundary, including the start of development.
 const agitation = computed(() => {
   if (view.value !== 'running' || done.value || !curStage.value) return null
   if (curStage.value.key !== 'develop') return null
-  const iv = parseInt(invert.value) || 0
+  const iv = invertInterval.value
   if (iv <= 0) return null
   const into = elapsedInStage.value % iv
-  const active = into < 5
+  const active = into < invertDuration.value
   return { active, label: active ? 'Invert the tank now' : `Next inversion in ${fmt(iv - into)}` }
 })
 
@@ -273,6 +288,17 @@ onUnmounted(() => clearInterval(timerInterval))
                   @beforeinput="$event.data && /[^0-9]/.test($event.data) && $event.preventDefault()"
                   @blur="onInvertBlur"
                   inputmode="numeric" placeholder="30" />
+                <span class="field-unit">sec</span>
+              </span>
+            </label>
+            <label class="field-row">
+              <span class="field-label">Invert for</span>
+              <span class="field-value-wrap">
+                <input class="field-input" v-model="invertFor"
+                  :disabled="!invertInterval"
+                  @beforeinput="$event.data && /[^0-9]/.test($event.data) && $event.preventDefault()"
+                  @blur="invertFor = String(invertDuration)"
+                  inputmode="numeric" :placeholder="defaultInvertFor" />
                 <span class="field-unit">sec</span>
               </span>
             </label>
@@ -389,7 +415,11 @@ onUnmounted(() => clearInterval(timerInterval))
         </div>
 
         <div class="modal-summary">
-          Develops <b class="modal-summary-val">{{ develop || '0' }} min</b> · agitate every <b class="modal-summary-val">{{ invertDisplay }}</b>
+          Develops <b class="modal-summary-val">{{ develop || '0' }} min</b> ·
+          <template v-if="invertInterval">
+            agitate for <b class="modal-summary-val">{{ invertDuration }} sec</b> every <b class="modal-summary-val">{{ invertDisplay }}</b>
+          </template>
+          <template v-else>agitation off</template>
         </div>
 
         <div class="modal-buttons">
